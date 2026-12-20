@@ -1,0 +1,2314 @@
+<!DOCTYPE html>
+<html lang="vi" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Cộng Đồng Ôn Luyện Thi Trực Tuyến</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Mammoth.js for .docx & PDF.js for .pdf -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    /* Custom scrollbar & subtle animations */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.6); }
+    .fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .img-zoomable { cursor: zoom-in; transition: transform 0.15s ease, box-shadow 0.15s ease; }
+    .img-zoomable:hover { transform: scale(1.01); box-shadow: 0 4px 14px rgba(0,0,0,0.12); }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col font-sans antialiased transition-colors duration-200">
+
+  <!-- Header -->
+  <header class="bg-gradient-to-br from-indigo-600 via-indigo-600 to-violet-600 text-white shadow-lg">
+    <div class="max-w-5xl mx-auto px-4 py-5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight flex items-center gap-2">
+            <span>🎓</span>
+            <span>Cộng Đồng Ôn Luyện Thi Trực Tuyến</span>
+          </h1>
+          <p class="text-indigo-100 text-xs sm:text-sm mt-1">
+            Làm bài với tiến trình riêng, cùng nhau tải đề, thêm hình ảnh, sửa và chốt đáp án thời gian thực.
+          </p>
+        </div>
+        <!-- Theme Toggle -->
+        <div class="flex items-center gap-2 self-start sm:self-center">
+          <button id="theme-toggle" type="button" title="Chuyển chế độ Sáng / Tối"
+            class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur text-sm font-medium flex items-center gap-1.5 transition">
+            <span id="theme-icon">🌙</span>
+            <span id="theme-label" class="hidden sm:inline">Tối</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Display Name Bar -->
+      <div class="mt-4 flex flex-wrap items-center gap-2 max-w-md">
+        <input id="nm" type="text" placeholder="Tên hiển thị của bạn..."
+          class="flex-1 min-w-[180px] px-3.5 py-2 rounded-xl bg-white/95 dark:bg-slate-900/90 text-slate-900 dark:text-slate-100 placeholder-slate-400 text-sm border border-white/20 focus:outline-none focus:ring-2 focus:ring-white/60 shadow-sm">
+        <button id="svnm" type="button"
+          class="px-4 py-2 rounded-xl bg-indigo-950/35 hover:bg-indigo-950/50 text-white text-sm font-semibold border border-white/20 transition shadow-sm">
+          Lưu tên
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast / Status Banner -->
+  <div id="msg-banner" class="hidden bg-amber-100 dark:bg-amber-900/50 border-b border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-sm px-4 py-2.5 text-center font-medium"></div>
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+  <!-- Main Container -->
+  <main class="max-w-5xl w-full mx-auto px-3 sm:px-4 pb-16 flex-1">
+    <!-- Navigation Tabs -->
+    <nav class="flex gap-2 my-4 overflow-x-auto pb-1 no-scrollbar" aria-label="Điều hướng chính">
+      <button data-v="home" class="nav-btn shrink-0 px-4 py-2.5 rounded-xl text-sm font-semibold border transition flex items-center gap-1.5 bg-indigo-600 text-white border-indigo-600 shadow-sm">
+        <span>🌐</span><span>Cộng đồng</span>
+      </button>
+      <button data-v="prac" class="nav-btn shrink-0 px-4 py-2.5 rounded-xl text-sm font-semibold border transition flex items-center gap-1.5 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800">
+        <span>📖</span><span>Làm bài</span>
+      </button>
+      <button data-v="exam" class="nav-btn shrink-0 px-4 py-2.5 rounded-xl text-sm font-semibold border transition flex items-center gap-1.5 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800">
+        <span>⏱️</span><span>Thi thử</span>
+      </button>
+      <button data-v="edit" class="nav-btn shrink-0 px-4 py-2.5 rounded-xl text-sm font-semibold border transition flex items-center gap-1.5 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800">
+        <span>✏️</span><span>Sửa đề</span>
+      </button>
+      <button data-v="up" class="nav-btn shrink-0 px-4 py-2.5 rounded-xl text-sm font-semibold border transition flex items-center gap-1.5 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800">
+        <span>⬆️</span><span>Tải đề / Tạo đề</span>
+      </button>
+    </nav>
+
+    <!-- ==================== VIEW 1: CỘNG ĐỒNG ==================== -->
+    <section id="v-home" class="fade-in">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div id="stats" class="flex flex-wrap gap-2"></div>
+        <div class="relative w-full sm:w-64">
+          <input id="home-search" type="text" placeholder="🔍 Tìm bộ đề, môn học..."
+            class="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+        <!-- Decks List -->
+        <div id="decks" class="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+        <!-- Live Activity Feed -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="font-bold text-sm flex items-center gap-1.5">
+              <span>⚡</span><span>Hoạt động trực tiếp</span>
+            </h2>
+            <span id="sync-badge" class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 rounded-full">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Realtime
+            </span>
+          </div>
+          <div id="feed" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm max-h-[520px] overflow-y-auto pr-1 text-slate-600 dark:text-slate-300">
+            Đang kết nối...
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: LÀM BÀI (PRACTICE) ==================== -->
+    <section id="v-prac" class="hidden fade-in space-y-4">
+      <!-- Practice Controls -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-sm flex flex-wrap items-center gap-3">
+        <select id="pf" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <option value="all">Tất cả câu</option>
+          <option value="unanswered">Chưa làm</option>
+          <option value="wrong">Làm sai</option>
+          <option value="bm">Đã đánh dấu</option>
+        </select>
+        <label class="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+          <input type="checkbox" id="shq" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500">
+          <span>Trộn câu</span>
+        </label>
+        <label class="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+          <input type="checkbox" id="sho" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500">
+          <span>Trộn đáp án</span>
+        </label>
+      </div>
+
+      <!-- Question Card -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+        <div id="pq"></div>
+        <!-- Inline Quick Edit Container -->
+        <div id="prac-quick-edit" class="hidden mt-4 pt-4 border-t border-slate-200 dark:border-slate-800"></div>
+        <!-- Prev / Next -->
+        <div id="prac-nav" class="flex items-center justify-between gap-2 mt-5 pt-4 border-t border-slate-100 dark:border-slate-800">
+          <button data-pp="1" class="px-4 py-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 font-semibold text-sm hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition">
+            ← Câu trước
+          </button>
+          <span id="pc" class="text-sm font-semibold text-slate-500 dark:text-slate-400"></span>
+          <button data-pn="1" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition shadow-sm">
+            Câu tiếp →
+          </button>
+        </div>
+      </div>
+
+      <!-- Palette -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+        <div class="text-xs font-medium text-slate-500 dark:text-slate-400 mb-2.5">
+          Danh sách câu (xanh = đúng, đỏ = sai) — chỉ bạn thấy tiến trình này
+        </div>
+        <div id="pal" class="flex flex-wrap gap-1.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: THI THỬ (MOCK EXAM) ==================== -->
+    <section id="v-exam" class="hidden fade-in">
+      <div id="xb" class="space-y-4"></div>
+    </section>
+
+    <!-- ==================== VIEW 4: SỬA ĐỀ (EDIT DECK) ==================== -->
+    <section id="v-edit" class="hidden fade-in space-y-4">
+      <div id="estat" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm"></div>
+      <div class="flex flex-wrap items-center gap-2">
+        <input id="edit-search" type="text" placeholder="🔍 Tìm câu hỏi theo nội dung hoặc số câu..."
+          class="flex-1 min-w-[220px] px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+      </div>
+      <div id="elist" class="space-y-3"></div>
+    </section>
+
+    <!-- ==================== VIEW 5: TẢI ĐỀ / TẠO ĐỀ ==================== -->
+    <section id="v-up" class="hidden fade-in">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Card 1: Upload File -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+          <div>
+            <h2 class="font-bold text-base flex items-center gap-2 mb-1.5">
+              <span>📂</span><span>Tải file đề lên Cộng đồng</span>
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mb-4 leading-relaxed">
+              Hỗ trợ <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-indigo-600 dark:text-indigo-400">.txt</code>,
+              <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-indigo-600 dark:text-indigo-400">.docx</code> (tự nhận đáp án in đậm/gạch chân/in nghiêng, định dạng <code>[&lt;$&gt;]</code> &amp; tự trích xuất ảnh),
+              <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-indigo-600 dark:text-indigo-400">.pdf</code>,
+              <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-indigo-600 dark:text-indigo-400">.json</code>.
+              <br>Mẫu: <code>Câu 1. nội dung</code>, các dòng <code>A. ...</code> hoặc <code>[&lt;$&gt;] ...</code>; đáp án đúng đặt dấu <code>*</code> đầu dòng hoặc dòng <code>Đáp án: B</code>.
+            </p>
+            <label class="block w-full cursor-pointer border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 dark:hover:border-indigo-400 rounded-xl p-5 text-center transition bg-slate-50/50 dark:bg-slate-800/30">
+              <div class="text-2xl mb-1">📄</div>
+              <div class="text-sm font-semibold text-indigo-600 dark:text-indigo-400">Chọn file đề từ thiết bị</div>
+              <div class="text-xs text-slate-400 mt-0.5">.txt, .docx, .pdf, .json</div>
+              <input type="file" id="file" accept=".txt,.docx,.pdf,.json" class="hidden">
+            </label>
+
+            <div id="prev" class="hidden mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
+              <div id="pinfo" class="text-sm font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-2 rounded-xl"></div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <input id="dn" type="text" placeholder="Tên bộ đề *"
+                  class="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <input id="ds" type="text" placeholder="Môn học (VD: Giải tích, Tiếng Anh...)"
+                  class="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              </div>
+              <label class="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300 cursor-pointer">
+                <input type="checkbox" id="collab" checked class="w-4 h-4 rounded text-indigo-600">
+                <span>Cho phép mọi người cùng sửa &amp; chốt đáp án</span>
+              </label>
+              <button data-a="publish" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition shadow-sm">
+                🚀 Đăng lên Cộng đồng
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: Create Manual Deck -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+          <div>
+            <h2 class="font-bold text-base flex items-center gap-2 mb-1.5">
+              <span>✍️</span><span>Tạo bộ đề thủ công từ đầu</span>
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mb-4 leading-relaxed">
+              Tạo nhanh một bộ đề trống rồi chuyển thẳng sang trình soạn thảo để tự nhập câu hỏi, đáp án và dán/tải hình ảnh minh họa.
+            </p>
+            <div class="space-y-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Tên bộ đề *</label>
+                <input id="m-dn" type="text" placeholder="VD: Ôn tập Chương 1 - Vật lý đại cương"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Môn học</label>
+                <input id="m-ds" type="text" placeholder="VD: Vật lý, Tin học, Y khoa..."
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              </div>
+              <label class="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300 cursor-pointer pt-1">
+                <input type="checkbox" id="m-collab" checked class="w-4 h-4 rounded text-indigo-600">
+                <span>Cho phép mọi người cùng sửa &amp; chốt đáp án</span>
+              </label>
+              <button data-a="create-manual" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition shadow-sm">
+                ✨ Tạo bộ đề &amp; Thêm câu hỏi ngay
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Hidden File Input for Images -->
+  <input type="file" id="img-file-input" accept="image/*" class="hidden">
+
+  <!-- Lightbox Modal for Zooming Images -->
+  <div id="lightbox" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true">
+    <button id="lightbox-close" type="button" aria-label="Đóng ảnh"
+      class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white text-xl font-bold flex items-center justify-center transition">
+      ✕
+    </button>
+    <img id="lightbox-img" src="" alt="Phóng to hình ảnh" class="max-w-full max-h-[90vh] rounded-xl shadow-2xl object-contain">
+  </div>
+
+  <!-- Firebase & Application Logic -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc,
+      collection, onSnapshot, getDocs
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    /* ==================== DOM & UTILS ==================== */
+    const $ = s => document.querySelector(s);
+    const $$ = s => [...document.querySelectorAll(s)];
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+    const L = 'ABCDEFGH';
+
+    /* ==================== THEME (LIGHT / DARK) ==================== */
+    let darkMode = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    function applyTheme() {
+      document.documentElement.classList.toggle('dark', darkMode);
+      $('#theme-icon').textContent = darkMode ? '☀️' : '🌙';
+      $('#theme-label').textContent = darkMode ? 'Sáng' : 'Tối';
+    }
+    applyTheme();
+    $('#theme-toggle').addEventListener('click', () => {
+      darkMode = !darkMode;
+      applyTheme();
+    });
+
+    /* ==================== TOAST & BANNER ==================== */
+    function setBanner(text) {
+      const b = $('#msg-banner');
+      b.textContent = text;
+      b.classList.toggle('hidden', !text);
+    }
+
+    function toast(text, type = 'info') {
+      const container = $('#toast-container');
+      const el = document.createElement('div');
+      const colors = {
+        info: 'bg-slate-900 dark:bg-slate-800 text-white border-slate-700',
+        ok: 'bg-emerald-600 text-white border-emerald-500',
+        warn: 'bg-amber-500 text-white border-amber-400',
+        err: 'bg-rose-600 text-white border-rose-500'
+      };
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-sm font-medium fade-in ${colors[type] || colors.info}`;
+      el.textContent = text;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 250);
+      }, 3200);
+    }
+
+    /* ==================== LIGHTBOX ==================== */
+    function openLightbox(src) {
+      if (!src) return;
+      $('#lightbox-img').src = src;
+      $('#lightbox').classList.remove('hidden');
+    }
+    function closeLightbox() {
+      $('#lightbox').classList.add('hidden');
+      $('#lightbox-img').src = '';
+    }
+    $('#lightbox-close').addEventListener('click', closeLightbox);
+    $('#lightbox').addEventListener('click', e => {
+      if (e.target.id === 'lightbox') closeLightbox();
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && !$('#lightbox').classList.contains('hidden')) closeLightbox();
+    });
+
+    /* ==================== APP STATE ==================== */
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+    let db = null;
+    let auth = null;
+    let user = null;
+    let uid = null;
+    let myName = '';
+    let useLocal = false;
+    let unsubDecks = null;
+    let unsubActs = null;
+
+    let decks = [];
+    let acts = [];
+    let prog = {};   // { [deckId]: { [qId]: { s: optionIndex } } }
+    let bm = {};     // { [deckId]: { [qId]: 1 } }
+    let hist = {};   // { [deckId]: [ { at, score, ok, n, min } ] }
+
+    let cur = null;        // Current selected deck object
+    let view = 'home';     // 'home' | 'prac' | 'exam' | 'edit' | 'up'
+    let homeSearch = '';
+    let editSearch = '';
+
+    // Practice state
+    let idx = 0;
+    let pf = 'all';
+    let shQ = false;
+    let shO = false;
+    let optPerm = {};
+    let pl = [];
+    let plK = '';
+    let plV = 0;
+    let pracQuickEditing = false;
+
+    // Upload state
+    let pending = null;
+    let pendingImgIds = [];
+    let lastParseReport = null;
+    let isPublishing = false;
+
+    // Edit state (shared between Edit tab and Practice Quick Edit)
+    let editing = null;    // index in qsOf() or qsOf().length for new question
+    let ed = null;         // working draft object
+    let imgTarget = 'q';   // 'q' or option index (0..7)
+    const imgCache = {};   // { [imgId]: dataUrl }
+    const imgLoading = new Set();
+
+    // Exam state
+    let ex = null;
+    let tm = null;
+
+    // 2-click delete confirmation tracker
+    let confirmDelDeck = null;
+    let confirmDelQ = null;
+
+    const who = () => myName || ('Ẩn danh ' + (uid ? String(uid).slice(0, 4) : 'khách'));
+
+    /* ==================== FIRESTORE PATH HELPERS (STRICT RULE 1) ==================== */
+    const colDecks = () => collection(db, 'artifacts', appId, 'public', 'data', 'decks');
+    const docDeck = id => doc(db, 'artifacts', appId, 'public', 'data', 'decks', id);
+    const colActs = () => collection(db, 'artifacts', appId, 'public', 'data', 'activity');
+    const docImg = id => doc(db, 'artifacts', appId, 'public', 'data', 'imgs', id);
+    const colProg = () => collection(db, 'artifacts', appId, 'users', uid, 'progress');
+    const docProg = id => doc(db, 'artifacts', appId, 'users', uid, 'progress', id);
+    const docProfile = () => doc(db, 'artifacts', appId, 'users', uid, 'profile', 'main');
+
+    /* ==================== LOCAL STORAGE FALLBACK HELPERS ==================== */
+    const LS_KEYS = {
+      decks: 'onluyen_decks_' + appId,
+      acts: 'onluyen_acts_' + appId,
+      imgs: 'onluyen_imgs_' + appId,
+      prog: 'onluyen_prog_' + appId,
+      name: 'onluyen_name_' + appId
+    };
+
+    function loadLocalData() {
+      try {
+        myName = localStorage.getItem(LS_KEYS.name) || myName;
+        if (myName) $('#nm').value = myName;
+        const d = JSON.parse(localStorage.getItem(LS_KEYS.decks) || '[]');
+        const a = JSON.parse(localStorage.getItem(LS_KEYS.acts) || '[]');
+        const im = JSON.parse(localStorage.getItem(LS_KEYS.imgs) || '{}');
+        const pr = JSON.parse(localStorage.getItem(LS_KEYS.prog) || '{}');
+        if (Array.isArray(d) && d.length && !decks.length) decks = d;
+        if (Array.isArray(a) && a.length && !acts.length) acts = a;
+        Object.assign(imgCache, im);
+        if (pr.prog) prog = pr.prog;
+        if (pr.bm) bm = pr.bm;
+        if (pr.hist) hist = pr.hist;
+      } catch (e) { /* ignore storage parse errors */ }
+    }
+
+    function saveLocalDecks() {
+      try { localStorage.setItem(LS_KEYS.decks, JSON.stringify(decks)); } catch (e) {}
+    }
+    function saveLocalActs() {
+      try { localStorage.setItem(LS_KEYS.acts, JSON.stringify(acts.slice(0, 50))); } catch (e) {}
+    }
+    function saveLocalImgs() {
+      try { localStorage.setItem(LS_KEYS.imgs, JSON.stringify(imgCache)); } catch (e) {}
+    }
+    function saveLocalProg() {
+      try { localStorage.setItem(LS_KEYS.prog, JSON.stringify({ prog, bm, hist })); } catch (e) {}
+    }
+
+    function enableLocalMode(notice = '') {
+      if (useLocal) return;
+      useLocal = true;
+      if (unsubDecks) { try { unsubDecks(); } catch (e) {} unsubDecks = null; }
+      if (unsubActs) { try { unsubActs(); } catch (e) {} unsubActs = null; }
+      if (!uid) uid = 'local_user';
+      loadLocalData();
+      const badge = $('#sync-badge');
+      if (badge) {
+        badge.className = 'inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 px-2 py-0.5 rounded-full';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Lưu cục bộ';
+      }
+      if (notice) setBanner(notice);
+      render();
+    }
+
+    /* ==================== DISPLAY NAME ==================== */
+    $('#svnm').addEventListener('click', async () => {
+      myName = $('#nm').value.trim();
+      try { localStorage.setItem(LS_KEYS.name, myName); } catch (e) {}
+      toast('Đã lưu tên: ' + (myName || '(Ẩn danh)'), 'ok');
+      if (!useLocal && db && user && uid) {
+        try {
+          await setDoc(docProfile(), { name: myName, updatedAt: new Date().toISOString() }, { merge: true });
+        } catch (e) {
+          if (e?.code === 'permission-denied') enableLocalMode();
+        }
+      }
+    });
+
+    /* ==================== IMAGE COMPRESSION & HYDRATION ==================== */
+    function shrinkImage(fileOrBlob) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        const url = URL.createObjectURL(fileOrBlob);
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error('File ảnh không hợp lệ'));
+        };
+        img.onload = () => {
+          let w = Math.min(720, img.width);
+          let qt = 0.78;
+          let out = '';
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d');
+          for (let attempt = 0; attempt < 6; attempt++) {
+            canvas.width = w;
+            canvas.height = Math.max(1, Math.round(img.height * w / img.width));
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            out = canvas.toDataURL('image/jpeg', qt);
+            if (out.length < 180000) break;
+            w = Math.round(w * 0.8);
+            qt = Math.max(0.45, qt - 0.08);
+          }
+          URL.revokeObjectURL(url);
+          if (out.length < 240000) resolve(out);
+          else reject(new Error('Ảnh quá lớn sau khi nén, hãy chọn ảnh nhẹ hơn.'));
+        };
+        img.src = url;
+      });
+    }
+
+    async function uploadAndAttachImage(fileOrBlob, target) {
+      if (!ed) return;
+      try {
+        toast('Đang nén và tải ảnh lên...', 'info');
+        const dataUrl = await shrinkImage(fileOrBlob);
+        const id = 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        imgCache[id] = dataUrl;
+        saveLocalImgs();
+        if (!useLocal && db && user) {
+          try {
+            await setDoc(docImg(id), { d: dataUrl, at: new Date().toISOString() });
+          } catch (err) {
+            if (err?.code === 'permission-denied') enableLocalMode();
+          }
+        }
+        syncEd();
+        if (target === 'q') {
+          ed.image = id;
+        } else {
+          ed.optImgs[target] = id;
+        }
+        renderActiveEditor();
+        toast('Đã thêm ảnh thành công!', 'ok');
+      } catch (err) {
+        toast('Không tải được ảnh: ' + (err.message || err), 'err');
+      }
+    }
+
+    const imgFileInput = $('#img-file-input');
+    imgFileInput.addEventListener('change', async () => {
+      const f = imgFileInput.files[0];
+      imgFileInput.value = '';
+      if (!f) return;
+      await uploadAndAttachImage(f, imgTarget);
+    });
+
+    // Global Ctrl+V paste handler when editing a question
+    document.addEventListener('paste', async e => {
+      if (!ed) return;
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type && item.type.startsWith('image/')) {
+          e.preventDefault();
+          const blob = item.getAsFile();
+          if (blob) {
+            await uploadAndAttachImage(blob, imgTarget);
+          }
+          return;
+        }
+      }
+    });
+
+    async function pasteImageFromClipboard(target) {
+      imgTarget = target;
+      if (!navigator.clipboard || !navigator.clipboard.read) {
+        toast('Hãy bấm Ctrl+V (hoặc Cmd+V) để dán ảnh trực tiếp vào đây!', 'info');
+        return;
+      }
+      try {
+        const items = await navigator.clipboard.read();
+        for (const item of items) {
+          const imgType = item.types.find(t => t.startsWith('image/'));
+          if (imgType) {
+            const blob = await item.getType(imgType);
+            await uploadAndAttachImage(blob, target);
+            return;
+          }
+        }
+        toast('Clipboard hiện không có hình ảnh nào.', 'warn');
+      } catch (err) {
+        toast('Trình duyệt chặn đọc tự động — hãy bấm Ctrl+V để dán ảnh!', 'info');
+      }
+    }
+
+    const qimg = q => q.image
+      ? `<img class="img-zoomable max-w-full max-h-72 rounded-xl border border-slate-200 dark:border-slate-700 my-2.5 mx-auto block object-contain bg-white" data-img="${esc(q.image)}" alt="Ảnh câu hỏi">`
+      : '';
+    const oimg = (q, i) => (q.optImgs && q.optImgs[i])
+      ? `<img class="img-zoomable max-w-full max-h-40 rounded-lg border border-slate-200 dark:border-slate-700 mt-2 block object-contain bg-white" data-img="${esc(q.optImgs[i])}" alt="Ảnh đáp án ${L[i]}">`
+      : '';
+
+    function hydrateImages() {
+      document.querySelectorAll('img[data-img]').forEach(im => {
+        const id = im.dataset.img;
+        if (imgCache[id]) {
+          if (im.getAttribute('src') !== imgCache[id]) im.src = imgCache[id];
+          return;
+        }
+        if (useLocal || !db || !user || imgLoading.has(id)) return;
+        imgLoading.add(id);
+        getDoc(docImg(id)).then(snap => {
+          imgLoading.delete(id);
+          if (snap.exists() && snap.data()?.d) {
+            imgCache[id] = snap.data().d;
+            document.querySelectorAll(`img[data-img="${id}"]`).forEach(el => {
+              el.src = imgCache[id];
+            });
+          }
+        }).catch(() => { imgLoading.delete(id); });
+      });
+    }
+    new MutationObserver(() => hydrateImages()).observe(document.body, { childList: true, subtree: true });
+
+    /* ==================== FILE PARSING (.txt, .docx, .pdf, .json) ==================== */
+    function registerDocxImage(dataUrl) {
+      if (!dataUrl || !/^data:image\/(png|jpeg|jpg|gif|webp|svg\+xml);base64,/i.test(dataUrl)) return null;
+      const id = 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      imgCache[id] = dataUrl;
+      pendingImgIds.push(id);
+      return id;
+    }
+
+    const normalizeLine = s => String(s || '')
+      .replace(/[\u200B-\u200D\uFEFF]/g, '')
+      .replace(/\u00A0/g, ' ')
+      .trim();
+
+    function matchQuestionHeader(line, allowBareNumber = true) {
+      const clean = normalizeLine(line);
+      // Hỗ trợ: "Câu 1 ...", "Câu 2 :...", "Câu 17 []: ...", "Câu 34 [<: ...", "Câu72 [<TB>]: ...", "Câu 50 ]: ...", "Câu 55 >]: ..."
+      let m = clean.match(/^(?:Câu|Question)\s*(\d+)\s*(?:\[(?:[^\]\n]{0,16})\]\s*[:.)]?|\[[<>\w]{0,8}\s*[:.)]|[\]>]{1,4}\s*[:.)]?|[:.)])?\s*(.*)$/i);
+      if (m) return { num: +m[1], text: m[2].trim() };
+      // Hỗ trợ dạng số thứ tự chuẩn: "1. Nội dung..." (tránh bắt nhầm danh sách ý 1., 2., 3. nằm trong câu hỏi [<$>])
+      if (allowBareNumber) {
+        m = clean.match(/^(\d+)\s*[.:)]\s+(.+)$/);
+        if (m) return { num: +m[1], text: m[2].trim() };
+      }
+      return null;
+    }
+
+    // Tách trường hợp hiếm gặp khi "Câu X :" bị dính liền cuối dòng đáp án trước (không xuống dòng)
+    function splitGluedQuestionHeader(text) {
+      const m = text.match(/(?:^|[\s.;?!])((?:Câu|Question)\s*\d+\s*(?:\[(?:[^\]\n]{0,16})\]?|[\]>]{1,4})?\s*[:.)]\s*.*)$/i);
+      if (!m) return null;
+      const sep = m[0][0];
+      const before = (text.slice(0, m.index) + (/\s/.test(sep) ? '' : sep)).trim();
+      const after = m[1].trim();
+      if (!before) return null;
+      if (/(?:xem|ở|theo|tại|từ|của|giữa|và|như|cả|lại)\s*$/i.test(before)) return null;
+      if (!/^(?:Câu|Question)\s*\d+\s*(?:\[[^\]\n]{0,16}\]?|[\]>]{1,4})?\s*[:.)]/i.test(after)) return null;
+      return { before, after };
+    }
+
+    function isIgnorableMetaLine(line) {
+      if (/^\d{1,3}$/.test(line)) return true; // Số trang đứng độc lập
+      if (/,\s*Chương\s*\d+\s*$/i.test(line)) return true; // Tiêu đề chương giữa các câu
+      return false;
+    }
+
+    function computeMarked(lineText, lineMarked, start, end) {
+      let totalLen = 0, markedLen = 0;
+      for (let i = start; i < end; i++) {
+        if (!/\s/.test(lineText[i])) {
+          totalLen++;
+          if (lineMarked[i]) markedLen++;
+        }
+      }
+      return totalLen > 0 && markedLen >= totalLen * 0.55;
+    }
+
+    // Làm phẳng một khối DOM để giữ nguyên [<$>] ngay cả khi bị tách qua nhiều thẻ <strong>/<u>/<em> và giữ đúng vị trí <br> + <img>
+    function flattenBlockElement(el) {
+      let text = '';
+      const marked = [];
+      const imgs = [];
+
+      function walk(node, isMk) {
+        if (node.nodeType === 3) {
+          const val = node.nodeValue || '';
+          for (let i = 0; i < val.length; i++) {
+            text += val[i];
+            marked.push(isMk);
+          }
+        } else if (node.nodeType === 1) {
+          const tag = node.tagName;
+          if (tag === 'BR') {
+            text += '\n';
+            marked.push(false);
+            return;
+          }
+          if (tag === 'IMG') {
+            const imgId = registerDocxImage(node.getAttribute('src'));
+            if (imgId) imgs.push({ pos: text.length, id: imgId });
+            return;
+          }
+          const nextMk = isMk || tag === 'STRONG' || tag === 'B' || tag === 'U' || tag === 'EM' || tag === 'MARK';
+          for (const child of node.childNodes) walk(child, nextMk);
+        }
+      }
+
+      walk(el, false);
+      return { text, marked, imgs };
+    }
+
+    // Tách khối văn bản thành từng dòng (theo <br>) rồi tách đáp án theo [<$>]
+    function splitBlockIntoSegments(block) {
+      const out = [];
+      const { text, marked, imgs } = block;
+      const lines = [];
+      let lineStart = 0;
+      for (let i = 0; i <= text.length; i++) {
+        if (i === text.length || text[i] === '\n') {
+          lines.push({ start: lineStart, end: i });
+          lineStart = i + 1;
+        }
+      }
+
+      for (const ln of lines) {
+        const lineText = text.slice(ln.start, ln.end);
+        const lineMarked = marked.slice(ln.start, ln.end);
+        const lineImgs = imgs
+          .filter(im => im.pos >= ln.start && im.pos <= ln.end)
+          .map(im => ({ pos: im.pos - ln.start, id: im.id }));
+
+        const matches = [...lineText.matchAll(/\[<\s*\$\s*>\]/g)];
+
+        if (!matches.length) {
+          const clean = normalizeLine(lineText);
+          const imgIds = lineImgs.map(x => x.id);
+          if (!clean && !imgIds.length) continue;
+          const isMarked = computeMarked(lineText, lineMarked, 0, lineText.length);
+          out.push({ isDollar: false, text: clean, isMarked, imgs: imgIds });
+          continue;
+        }
+
+        for (let k = 0; k <= matches.length; k++) {
+          const isDollar = k > 0;
+          const sStart = k === 0 ? 0 : matches[k - 1].index + matches[k - 1][0].length;
+          const sEnd = k < matches.length ? matches[k].index : lineText.length;
+          let clean = normalizeLine(lineText.slice(sStart, sEnd));
+          let isMarked = computeMarked(lineText, lineMarked, sStart, sEnd);
+          if (isDollar && /^(\*|\[x\])\s*/.test(clean)) {
+            isMarked = true;
+            clean = clean.replace(/^(\*|\[x\])\s*/, '');
+          }
+          const segImgs = lineImgs
+            .filter(im => im.pos >= sStart && im.pos <= sEnd)
+            .map(x => x.id);
+          if (!isDollar && !clean && !segImgs.length) continue;
+          out.push({ isDollar, text: clean, isMarked, imgs: segImgs });
+        }
+      }
+      return out;
+    }
+
+    function parseSegments(segments, dollarIsOption) {
+      const qs = [];
+      const skipped = [];
+      const seenRawNums = [];
+      let q = null;
+      let last = null; // 'q' | 'o'
+
+      const push = () => {
+        if (!q) return;
+        if (Number.isInteger(q._rawNum)) seenRawNums.push(q._rawNum);
+        if (q.options.length >= 2) {
+          q.id = qs.length + 1;
+          q.number = qs.length + 1;
+          q.optImgs = q.options.map((_, k) => (q.optImgs && q.optImgs[k]) || null);
+          delete q._rawNum;
+          qs.push(q);
+        } else {
+          skipped.push({
+            rawNum: q._rawNum,
+            text: (q.question || '(trống)').slice(0, 90),
+            optCount: q.options.length
+          });
+        }
+        q = null;
+        last = null;
+      };
+
+      const startQ = (text, imgs, rawNum = null) => {
+        push();
+        q = {
+          _rawNum: rawNum,
+          question: text || '',
+          options: [],
+          optImgs: [],
+          image: (imgs && imgs[0]) || null,
+          correctIndex: 0,
+          note: '',
+          reviewStatus: 'pending',
+          updatedBy: '',
+          updatedAt: null
+        };
+        last = 'q';
+      };
+
+      for (const seg of segments) {
+        const l = normalizeLine(seg.text || '');
+        const imgs = seg.imgs || [];
+        if (!l && !imgs.length && !seg.isDollar) continue;
+
+        // Trường hợp segment bắt đầu bằng [<$>]
+        if (seg.isDollar) {
+          if (dollarIsOption) {
+            if (!q) continue;
+            const glued = splitGluedQuestionHeader(l);
+            if (glued) {
+              q.options.push(glued.before);
+              q.optImgs.push(imgs[0] || null);
+              if (seg.isMarked) q.correctIndex = q.options.length - 1;
+              const qhNext = matchQuestionHeader(glued.after, false);
+              if (qhNext) startQ(qhNext.text, [], qhNext.num);
+              continue;
+            }
+            q.options.push(l);
+            q.optImgs.push(imgs[0] || null);
+            if (seg.isMarked) q.correctIndex = q.options.length - 1;
+            last = 'o';
+          } else {
+            startQ(l, imgs, null);
+          }
+          continue;
+        }
+
+        // Ảnh đứng riêng một đoạn -> gắn vào câu hỏi hoặc đáp án vừa đọc
+        if (!l && imgs.length) {
+          if (q) {
+            if (last === 'o' && q.options.length && !q.optImgs[q.options.length - 1]) {
+              q.optImgs[q.options.length - 1] = imgs[0];
+            } else if (!q.image) {
+              q.image = imgs[0];
+            }
+          }
+          continue;
+        }
+
+        // Dòng chỉ định đáp án: "Đáp án: B"
+        let m;
+        if (q && (m = l.match(/^(?:Đáp án|ĐA|Answer)\s*[:.]?\s*([A-H])\b/i))) {
+          q.correctIndex = Math.max(0, L.indexOf(m[1].toUpperCase()));
+          last = null;
+          continue;
+        }
+
+        // Đáp án dạng A. / B. / C. / D. (hoặc *A.)
+        if (q && (m = l.match(/^(\*|\[x\])?\s*([A-H])[.)]\s*(.+)/))) {
+          q.options.push(m[3].trim());
+          q.optImgs.push(imgs[0] || null);
+          if (m[1] || seg.isMarked) q.correctIndex = q.options.length - 1;
+          last = 'o';
+          continue;
+        }
+
+        // Tiêu đề câu hỏi mới: "Câu 1 ...", "Câu72 [<TB>]: ...", "1. ..."
+        const allowBare = !(dollarIsOption && q && q.options.length === 0);
+        const qh = matchQuestionHeader(l, allowBare);
+        if (qh) {
+          startQ(qh.text, imgs, qh.num);
+          continue;
+        }
+
+        // Bỏ qua số trang / tiêu đề chương lạc vào giữa
+        if (isIgnorableMetaLine(l)) continue;
+
+        // Kiểm tra nếu "Câu X :" bị dính liền cuối dòng tiếp nối
+        const glued = q ? splitGluedQuestionHeader(l) : null;
+        if (glued) {
+          if (last === 'o' && q.options.length) {
+            q.options[q.options.length - 1] = (q.options[q.options.length - 1] + '\n' + glued.before).trim();
+          } else {
+            q.question = (q.question ? q.question + '\n' : '') + glued.before;
+          }
+          const qhNext = matchQuestionHeader(glued.after, false);
+          if (qhNext) {
+            startQ(qhNext.text, imgs, qhNext.num);
+            continue;
+          }
+        }
+
+        // Nội dung nối tiếp dòng trước
+        if (q) {
+          if (last === 'o' && q.options.length) {
+            q.options[q.options.length - 1] = (q.options[q.options.length - 1] + '\n' + l).trim();
+            if (imgs.length && !q.optImgs[q.options.length - 1]) q.optImgs[q.options.length - 1] = imgs[0];
+          } else {
+            q.question = (q.question ? q.question + '\n' : '') + l;
+            if (imgs.length && !q.image) q.image = imgs[0];
+          }
+        }
+      }
+
+      push();
+
+      // Thống kê số câu trùng / thiếu để báo lại cho người dùng
+      const counts = new Map();
+      let maxNum = 0;
+      for (const n of seenRawNums) {
+        counts.set(n, (counts.get(n) || 0) + 1);
+        if (n > maxNum) maxNum = n;
+      }
+      const dupNums = [...counts.entries()].filter(([, c]) => c > 1).map(([n]) => n).sort((a, b) => a - b);
+      const missingNums = [];
+      if (maxNum > 0 && maxNum <= 1000) {
+        for (let i = 1; i <= maxNum; i++) {
+          if (!counts.has(i)) missingNums.push(i);
+        }
+      }
+      lastParseReport = {
+        totalHeaders: seenRawNums.length,
+        parsed: qs.length,
+        skipped,
+        dupNums,
+        missingNums
+      };
+
+      return qs;
+    }
+
+    function parseText(t) {
+      const normalized = t.replace(/\r/g, '').replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/\u00A0/g, ' ');
+      const dollarCount = (normalized.match(/\[<\s*\$\s*>\]/g) || []).length;
+      const alphaOptCount = (normalized.match(/(?:^|\n)\s*(?:\*|\[x\])?\s*A[.)]\s+/gm) || []).length;
+      const dollarIsOption = dollarCount > 0 && dollarCount >= alphaOptCount * 2;
+
+      const segments = [];
+      for (const rawLine of normalized.split('\n')) {
+        const line = rawLine.trim();
+        if (!line) continue;
+        const matches = [...line.matchAll(/\[<\s*\$\s*>\]/g)];
+        if (dollarCount > 0 && matches.length) {
+          for (let k = 0; k <= matches.length; k++) {
+            const isDollar = k > 0;
+            const sStart = k === 0 ? 0 : matches[k - 1].index + matches[k - 1][0].length;
+            const sEnd = k < matches.length ? matches[k].index : line.length;
+            let txt = line.slice(sStart, sEnd).trim();
+            let marked = false;
+            if (isDollar && /^(\*|\[x\])\s*/.test(txt)) {
+              marked = true;
+              txt = txt.replace(/^(\*|\[x\])\s*/, '');
+            }
+            if (!isDollar && !txt) continue;
+            segments.push({ isDollar, text: txt, isMarked: marked, imgs: [] });
+          }
+        } else {
+          segments.push({ isDollar: false, text: line, isMarked: false, imgs: [] });
+        }
+      }
+      return parseSegments(segments, dollarIsOption);
+    }
+
+    async function parseFile(f) {
+      pendingImgIds = [];
+      lastParseReport = null;
+      const n = f.name.toLowerCase();
+      if (n.endsWith('.json')) {
+        const j = JSON.parse(await f.text());
+        const a = Array.isArray(j) ? j : (j.questions || []);
+        const qs = a.map((x, i) => ({
+          id: i + 1,
+          number: i + 1,
+          question: String(x.question || ''),
+          options: (x.options || []).map(String),
+          optImgs: Array.isArray(x.optImgs) ? x.optImgs : [],
+          image: x.image || null,
+          correctIndex: Number.isInteger(x.correctIndex) ? x.correctIndex : 0,
+          note: String(x.note || ''),
+          reviewStatus: x.reviewStatus || 'pending',
+          updatedBy: x.updatedBy || '',
+          updatedAt: x.updatedAt || null
+        })).filter(x => x.options.length >= 2);
+        lastParseReport = { totalHeaders: a.length, parsed: qs.length, skipped: [], dupNums: [], missingNums: [] };
+        return qs;
+      }
+      if (n.endsWith('.docx')) {
+        const r = await mammoth.convertToHtml(
+          { arrayBuffer: await f.arrayBuffer() },
+          { styleMap: ['u => u', 'b => strong', 'i => em'] }
+        );
+        const dc = new DOMParser().parseFromString(r.value, 'text/html');
+        const fullText = (dc.body.textContent || '').replace(/[\u200B-\u200D\uFEFF]/g, '');
+        const dollarCount = (fullText.match(/\[<\s*\$\s*>\]/g) || []).length;
+        const alphaOptCount = (fullText.match(/(?:^|\n)\s*(?:\*|\[x\])?\s*A[.)]\s+/gm) || []).length;
+        const dollarIsOption = dollarCount > 0 && dollarCount >= alphaOptCount * 2;
+
+        // Lấy tất cả khối lá (bao gồm p, li, tiêu đề h1-h6 và ô bảng td/th không lồng thẻ khối khác) để không bỏ sót câu hỏi
+        const blockSelector = 'p, li, h1, h2, h3, h4, h5, h6, td, th, div';
+        const leafBlocks = [...dc.querySelectorAll(blockSelector)].filter(el => !el.querySelector(blockSelector));
+
+        const segments = [];
+        for (const el of leafBlocks) {
+          const flat = flattenBlockElement(el);
+          segments.push(...splitBlockIntoSegments(flat));
+        }
+
+        return parseSegments(segments, dollarIsOption);
+      }
+      if (n.endsWith('.pdf')) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
+        let t = '';
+        for (let p = 1; p <= pdf.numPages; p++) {
+          const c = await (await pdf.getPage(p)).getTextContent();
+          let y = null, ln = '';
+          c.items.forEach(it => {
+            const yy = it.transform[5];
+            if (y !== null && Math.abs(yy - y) > 2) { t += ln + '\n'; ln = ''; }
+            ln += it.str;
+            y = yy;
+          });
+          t += ln + '\n';
+        }
+        return parseText(t);
+      }
+      return parseText(await f.text());
+    }
+
+    function renderParseSummary(fileName, qs) {
+      const rep = lastParseReport;
+      const lines = [`<div>✔ Đã đọc <b>${qs.length}</b> câu hỏi từ "<b>${esc(fileName)}</b>"${pendingImgIds.length ? ` (kèm <b>${pendingImgIds.length}</b> ảnh trích xuất)` : ''}.</div>`];
+      if (rep) {
+        if (rep.skipped && rep.skipped.length) {
+          lines.push(
+            `<div class="mt-2 p-2 rounded-lg bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 text-xs font-medium">` +
+            `⚠️ Bỏ qua <b>${rep.skipped.length}</b> câu do thiếu đáp án (&lt; 2 lựa chọn): ` +
+            rep.skipped.map(s => `<b>Câu ${s.rawNum ?? '?'}</b> (${s.optCount} đáp án — "${esc(s.text)}")`).join('; ') +
+            `</div>`
+          );
+        }
+        if (rep.dupNums && rep.dupNums.length) {
+          lines.push(`<div class="mt-1 text-xs font-normal text-amber-700 dark:text-amber-300">ℹ️ Số câu bị trùng trong file gốc: <b>${rep.dupNums.join(', ')}</b></div>`);
+        }
+        if (rep.missingNums && rep.missingNums.length && rep.missingNums.length <= 20) {
+          lines.push(`<div class="mt-1 text-xs font-normal text-slate-600 dark:text-slate-300">ℹ️ Số câu bị nhảy/khuyết trong file gốc: <b>${rep.missingNums.join(', ')}</b></div>`);
+        }
+      }
+      $('#pinfo').innerHTML = lines.join('');
+    }
+
+    $('#file').addEventListener('change', async e => {
+      const f = e.target.files[0];
+      if (!f) return;
+      try {
+        const qs = await parseFile(f);
+        if (!qs.length) {
+          toast('Không nhận diện được câu hỏi nào từ file này.', 'warn');
+          return;
+        }
+        pending = qs;
+        $('#dn').value = f.name.replace(/\.[^.]+$/, '');
+        renderParseSummary(f.name, qs);
+        $('#prev').classList.remove('hidden');
+      } catch (err) {
+        toast('Lỗi đọc file: ' + err.message, 'err');
+      }
+    });
+
+    /* ==================== DATA HELPERS ==================== */
+    const getQs = d => {
+      try { return JSON.parse(d?.questionsJson || '[]'); }
+      catch (e) { return []; }
+    };
+    const qsOf = () => cur ? getQs(cur) : [];
+    const statsOf = qs => {
+      let v = 0, e = 0;
+      qs.forEach(q => {
+        if (q.reviewStatus === 'verified') v++;
+        else if (q.reviewStatus === 'edited') e++;
+      });
+      return { t: qs.length, v, e, p: qs.length - v - e };
+    };
+    const ago = iso => {
+      if (!iso) return '';
+      const s = (Date.now() - new Date(iso).getTime()) / 1000;
+      if (s < 60) return 'vừa xong';
+      if (s < 3600) return Math.floor(s / 60) + ' phút trước';
+      if (s < 86400) return Math.floor(s / 3600) + ' giờ trước';
+      return Math.floor(s / 86400) + ' ngày trước';
+    };
+    const shuffle = a => {
+      a = [...a];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    };
+    const fmtTime = s => {
+      s = Math.max(0, Math.floor(s));
+      return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+    };
+
+    async function logActivity(deck, summary, type) {
+      const entry = {
+        deckId: deck.id,
+        deckName: deck.name,
+        actor: who(),
+        type,
+        summary,
+        at: new Date().toISOString()
+      };
+      if (useLocal || !db || !user) {
+        acts.unshift(entry);
+        saveLocalActs();
+        if (view === 'home') rHome();
+        return;
+      }
+      try {
+        await addDoc(colActs(), entry);
+      } catch (e) {
+        if (e?.code === 'permission-denied') {
+          enableLocalMode();
+          acts.unshift(entry);
+          saveLocalActs();
+          if (view === 'home') rHome();
+        }
+      }
+    }
+
+    async function saveDeck(d, summary, type) {
+      const qj = JSON.stringify(d.questions);
+      if (qj.length > 850000) {
+        toast('Bộ đề quá lớn. Hãy tách nhỏ thành nhiều bộ đề.', 'err');
+        return false;
+      }
+      const s = statsOf(d.questions);
+      const record = {
+        id: d.id,
+        name: d.name,
+        subject: d.subject || 'Chưa phân loại',
+        author: d.author || who(),
+        authorUid: d.authorUid || uid || '',
+        allowEdit: d.allowEdit !== false,
+        questionsJson: qj,
+        qCount: s.t,
+        verified: s.v,
+        edited: s.e,
+        createdAt: d.createdAt || new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        lastBy: who(),
+        lastSummary: summary
+      };
+
+      const saveLocally = () => {
+        const idxExist = decks.findIndex(x => x.id === record.id);
+        if (idxExist >= 0) decks[idxExist] = record;
+        else decks.unshift(record);
+        if (cur && cur.id === record.id) cur = record;
+        saveLocalDecks();
+        render();
+      };
+
+      if (useLocal || !db || !user) {
+        saveLocally();
+        await logActivity(d, summary, type);
+        return true;
+      }
+
+      try {
+        const { id, ...payload } = record;
+        await setDoc(docDeck(d.id), payload);
+        await logActivity(d, summary, type);
+        return true;
+      } catch (e) {
+        if (e?.code === 'permission-denied') {
+          enableLocalMode();
+          saveLocally();
+          await logActivity(d, summary, type);
+          return true;
+        }
+        toast('Lưu thất bại: ' + (e.message || e.code), 'err');
+        return false;
+      }
+    }
+
+    async function saveProg() {
+      if (!cur) return;
+      saveLocalProg();
+      if (useLocal || !db || !user || !uid) return;
+      try {
+        await setDoc(docProg(cur.id), {
+          answers: prog[cur.id] || {},
+          bm: bm[cur.id] || {},
+          hist: hist[cur.id] || [],
+          updatedAt: new Date().toISOString()
+        });
+      } catch (e) {
+        if (e?.code === 'permission-denied') enableLocalMode();
+      }
+    }
+
+    /* ==================== NAVIGATION ==================== */
+    function go(v) {
+      if (v !== 'home' && v !== 'up' && !cur) {
+        toast('Hãy chọn một bộ đề ở tab Cộng đồng trước.', 'warn');
+        v = 'home';
+      }
+      view = v;
+      pracQuickEditing = false;
+      if (v !== 'edit') { editing = null; ed = null; }
+      ['home', 'prac', 'exam', 'edit', 'up'].forEach(x => {
+        $('#v-' + x).classList.toggle('hidden', x !== v);
+      });
+      $$('.nav-btn').forEach(b => {
+        const active = b.dataset.v === v;
+        b.className = active
+          ? 'nav-btn shrink-0 px-4 py-2.5 rounded-xl text-sm font-semibold border transition flex items-center gap-1.5 bg-indigo-600 text-white border-indigo-600 shadow-sm'
+          : 'nav-btn shrink-0 px-4 py-2.5 rounded-xl text-sm font-semibold border transition flex items-center gap-1.5 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800';
+      });
+      render();
+    }
+
+    function openDeck(id, to) {
+      const d = decks.find(x => x.id === id);
+      if (!d) return;
+      cur = d;
+      idx = 0;
+      plV++;
+      editing = null;
+      ed = null;
+      pracQuickEditing = false;
+      ex = null;
+      clearInterval(tm);
+      go(to);
+    }
+
+    function render() {
+      if (cur) {
+        const found = decks.find(x => x.id === cur.id);
+        if (found) cur = found;
+      }
+      if (view === 'home') rHome();
+      else if (view === 'prac') rPrac();
+      else if (view === 'exam') rExam();
+      else if (view === 'edit') rEdit();
+    }
+
+    /* ==================== VIEW 1: RENDER HOME ==================== */
+    function rHome() {
+      const tq = decks.reduce((a, d) => a + (d.qCount || 0), 0);
+      const rv = decks.reduce((a, d) => a + (d.verified || 0) + (d.edited || 0), 0);
+      $('#stats').innerHTML = `
+        <span class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-100 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300">📚 ${decks.length} bộ đề</span>
+        <span class="px-3 py-1 rounded-full text-xs font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">❓ ${tq} câu hỏi</span>
+        <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300">✔ ${rv} câu đã sửa/chốt</span>
+      `;
+
+      const qSearch = homeSearch.trim().toLowerCase();
+      const list = [...decks]
+        .filter(d => !qSearch || (d.name || '').toLowerCase().includes(qSearch) || (d.subject || '').toLowerCase().includes(qSearch))
+        .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+
+      if (!list.length) {
+        $('#decks').innerHTML = `
+          <div class="sm:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center">
+            <div class="text-4xl mb-2">📭</div>
+            <p class="text-slate-600 dark:text-slate-300 font-medium mb-3">
+              ${decks.length ? 'Không tìm thấy bộ đề nào khớp từ khóa.' : 'Chưa có bộ đề nào trong cộng đồng.'}
+            </p>
+            ${!decks.length ? `
+              <div class="flex flex-wrap justify-center gap-2">
+                <button data-a="seed-sample" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition shadow-sm">
+                  ✨ Tạo bộ đề mẫu để trải nghiệm
+                </button>
+                <button data-v="up" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+                  ⬆️ Tải đề lên
+                </button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      } else {
+        $('#decks').innerHTML = list.map(d => {
+          const t = d.qCount || 1;
+          const vPct = ((d.verified || 0) / t * 100).toFixed(1);
+          const ePct = ((d.edited || 0) / t * 100).toFixed(1);
+          const myDone = Object.keys(prog[d.id] || {}).length;
+          return `
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-300 truncate max-w-[65%]">
+                    ${esc(d.subject || 'Chung')}
+                  </span>
+                  <span class="text-xs text-slate-400 shrink-0">${esc(ago(d.updatedAt))}</span>
+                </div>
+                <h3 class="font-bold text-base text-slate-900 dark:text-white leading-snug mb-1">${esc(d.name)}</h3>
+                <div class="text-xs text-slate-500 dark:text-slate-400">
+                  ${esc(d.author)} • <b>${d.qCount || 0}</b> câu • ${d.allowEdit !== false ? '🤝 Mở cộng tác' : '🔒 Chỉ làm bài'}
+                </div>
+                <div class="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden flex my-2.5">
+                  <div style="width:${vPct}%" class="bg-emerald-500 h-full"></div>
+                  <div style="width:${ePct}%" class="bg-amber-400 h-full"></div>
+                </div>
+                <div class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                  <span class="text-emerald-600 dark:text-emerald-400 font-semibold">${d.verified || 0} chốt</span> •
+                  <span class="text-amber-600 dark:text-amber-400 font-semibold">${d.edited || 0} sửa</span>
+                  ${d.lastSummary ? `<div class="mt-1 truncate text-[11px]">🔄 <b>${esc(d.lastBy)}</b>: ${esc(d.lastSummary)}</div>` : ''}
+                </div>
+              </div>
+              <div class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+                <div class="text-xs text-slate-500 dark:text-slate-400 mb-2">
+                  Tiến trình riêng của bạn: <b class="text-slate-800 dark:text-slate-200">${myDone}/${d.qCount || 0}</b>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button data-open="${esc(d.id)}" data-to="prac" class="flex-1 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
+                    ${myDone ? '▶ Làm tiếp' : '📖 Làm bài'}
+                  </button>
+                  <button data-open="${esc(d.id)}" data-to="exam" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition">
+                    ⏱️ Thi
+                  </button>
+                  ${(d.allowEdit !== false || d.authorUid === uid) ? `
+                    <button data-open="${esc(d.id)}" data-to="edit" class="px-3 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-600 dark:text-indigo-300 text-xs font-semibold transition">
+                      ✏️ Sửa
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const sortedActs = [...acts].sort((a, b) => (b.at || '').localeCompare(a.at || '')).slice(0, 30);
+      $('#feed').innerHTML = sortedActs.length
+        ? sortedActs.map(a => `
+            <div class="py-2.5">
+              <div class="text-slate-800 dark:text-slate-200"><b class="text-indigo-600 dark:text-indigo-400">${esc(a.actor)}</b> ${esc(a.summary)}</div>
+              <div class="text-xs text-slate-400 mt-0.5">${esc(a.deckName)} • ${esc(ago(a.at))}</div>
+            </div>
+          `).join('')
+        : '<div class="py-4 text-center text-slate-400 text-xs">Chưa có hoạt động nào.</div>';
+    }
+
+    /* ==================== SHARED EDITOR FORM (FOR BOTH EDIT TAB & PRACTICE QUICK EDIT) ==================== */
+    function initEditorDraft(qIndex) {
+      const qs = qsOf();
+      editing = qIndex;
+      if (qIndex >= qs.length) {
+        ed = {
+          id: Math.max(0, ...qs.map(x => +x.id || 0)) + 1,
+          number: qs.length + 1,
+          question: '',
+          options: ['', ''],
+          optImgs: [null, null],
+          image: null,
+          correctIndex: 0,
+          note: '',
+          reviewStatus: 'edited',
+          isNew: true
+        };
+      } else {
+        ed = JSON.parse(JSON.stringify(qs[qIndex]));
+        ed.optImgs = ed.options.map((_, k) => (ed.optImgs || [])[k] || null);
+        ed.image = ed.image || null;
+        ed.note = ed.note || '';
+      }
+      imgTarget = 'q';
+    }
+
+    function syncEd() {
+      if (!ed) return;
+      const t = $('#eq');
+      if (!t) return;
+      ed.question = t.value;
+      ed.options = $$('.eo').map(x => x.value);
+      const c = document.querySelector('input[name=ec]:checked');
+      if (c) ed.correctIndex = +c.value;
+      const en = $('#en');
+      if (en) ed.note = en.value;
+      const es = $('#es');
+      if (es) ed.reviewStatus = es.value;
+    }
+
+    function buildEditorHTML() {
+      const q = ed;
+      return `
+        <div class="bg-slate-50 dark:bg-slate-800/60 border-2 border-indigo-400 dark:border-indigo-500/70 rounded-2xl p-4 space-y-3 fade-in">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-bold text-indigo-700 dark:text-indigo-300 text-sm">
+              ${q.isNew ? '➕ Thêm câu hỏi mới' : '✏️ Đang sửa Câu ' + esc(q.number)}
+            </h3>
+            <span class="text-[11px] text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700">
+              💡 Mẹo: Có thể bấm <b>Ctrl+V</b> để dán ảnh trực tiếp!
+            </span>
+          </div>
+
+          <!-- Question Text -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Nội dung câu hỏi</label>
+            <textarea id="eq" rows="3" placeholder="Nhập nội dung câu hỏi..."
+              class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">${esc(q.question)}</textarea>
+            ${qimg(q)}
+            <div class="flex flex-wrap gap-2 mt-2">
+              <button type="button" data-ei="1" class="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 hover:bg-indigo-100 dark:hover:bg-indigo-900/70 text-indigo-600 dark:text-indigo-300 text-xs font-semibold transition">
+                🖼️ ${q.image ? 'Đổi ảnh câu hỏi' : 'Chọn ảnh câu hỏi'}
+              </button>
+              <button type="button" data-pi="q" class="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-xs font-semibold transition">
+                📋 Dán ảnh (Ctrl+V)
+              </button>
+              ${q.image ? `<button type="button" data-eri="1" class="px-3 py-1.5 rounded-xl bg-rose-100 dark:bg-rose-950/70 hover:bg-rose-200 text-rose-600 dark:text-rose-300 text-xs font-semibold transition">🗑️ Xóa ảnh</button>` : ''}
+            </div>
+          </div>
+
+          <!-- Options -->
+          <div class="space-y-2.5">
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Các đáp án (chọn nút tròn bên trái cho đáp án đúng)</label>
+            ${q.options.map((o, k) => `
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-3">
+                <div class="flex items-center gap-2">
+                  <input type="radio" name="ec" value="${k}" ${k === q.correctIndex ? 'checked' : ''} class="w-4 h-4 text-emerald-600 cursor-pointer shrink-0">
+                  <span class="font-bold text-sm text-indigo-600 dark:text-indigo-400 w-5 shrink-0">${L[k]}.</span>
+                  <input type="text" class="eo flex-1 px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    value="${esc(o)}" placeholder="Nhập nội dung đáp án ${L[k]}...">
+                  <button type="button" data-ro="${k}" title="Xóa đáp án này"
+                    class="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 text-rose-600 dark:text-rose-400 text-xs font-bold shrink-0 transition">✕</button>
+                </div>
+                ${oimg(q, k)}
+                <div class="flex flex-wrap gap-1.5 mt-2 pl-7">
+                  <button type="button" data-eo="${k}" class="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 text-indigo-600 dark:text-indigo-300 text-[11px] font-semibold transition">
+                    🖼️ ${q.optImgs[k] ? 'Đổi ảnh' : 'Thêm ảnh'}
+                  </button>
+                  <button type="button" data-pi="${k}" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-600 dark:text-slate-300 text-[11px] font-semibold transition">
+                    📋 Dán ảnh
+                  </button>
+                  ${q.optImgs[k] ? `<button type="button" data-ero="${k}" class="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 text-rose-600 dark:text-rose-400 text-[11px] font-semibold transition">Xóa ảnh</button>` : ''}
+                </div>
+              </div>
+            `).join('')}
+            ${q.options.length < 8 ? `
+              <button type="button" data-ao="1" class="px-3.5 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 text-indigo-600 dark:text-indigo-300 text-xs font-semibold transition">
+                + Thêm đáp án (${L[q.options.length]})
+              </button>
+            ` : ''}
+          </div>
+
+          <!-- Note & Status -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Giải thích / Lý do sửa</label>
+              <textarea id="en" rows="2" placeholder="Ghi chú giải thích đáp án..."
+                class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">${esc(q.note)}</textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Trạng thái duyệt</label>
+              <select id="es" class="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="edited">🟡 Đã sửa (chờ kiểm tra)</option>
+                <option value="verified">🟢 Đã chốt đáp án</option>
+                <option value="pending">⚪ Chưa duyệt</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Actions -->
+          <div class="flex flex-wrap gap-2 pt-2">
+            <button type="button" data-save="${editing}" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition shadow-sm">
+              💾 Lưu thay đổi
+            </button>
+            <button type="button" data-cancel="1" class="px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-sm font-semibold transition">
+              Hủy
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderActiveEditor() {
+      if (view === 'prac' && pracQuickEditing) {
+        $('#prac-quick-edit').innerHTML = buildEditorHTML();
+        if ($('#es')) $('#es').value = ed.reviewStatus === 'pending' ? 'edited' : ed.reviewStatus;
+      } else if (view === 'edit') {
+        rEdit();
+      }
+    }
+
+    async function saveEdit(i) {
+      syncEd();
+      const d = { ...cur, questions: getQs(cur) };
+      const q = ed;
+      if (!q.question.trim() && !q.image) {
+        toast('Vui lòng nhập nội dung hoặc thêm ảnh cho câu hỏi.', 'warn');
+        return;
+      }
+      if (q.options.some((o, k) => !o.trim() && !q.optImgs[k])) {
+        toast('Mỗi đáp án cần có chữ hoặc hình ảnh.', 'warn');
+        return;
+      }
+      const isNew = !!q.isNew;
+      const old = isNew ? null : d.questions[i];
+      const rec = {
+        id: q.id,
+        number: isNew ? d.questions.length + 1 : old.number,
+        question: q.question.trim(),
+        options: q.options.map(o => o.trim()),
+        optImgs: q.optImgs,
+        image: q.image || null,
+        correctIndex: q.correctIndex,
+        note: q.note.trim(),
+        reviewStatus: q.reviewStatus,
+        updatedBy: who(),
+        updatedAt: new Date().toISOString()
+      };
+
+      const parts = [];
+      if (isNew) {
+        parts.push('thêm câu hỏi mới');
+      } else {
+        if (rec.correctIndex !== old.correctIndex) parts.push('đổi đáp án đúng sang ' + L[rec.correctIndex]);
+        const oldImgs = (old.optImgs || []).filter(Boolean).join();
+        const newImgs = (rec.optImgs || []).filter(Boolean).join();
+        if ((rec.image || '') !== (old.image || '') || oldImgs !== newImgs) parts.push('cập nhật hình ảnh');
+        if (rec.reviewStatus === 'verified') parts.push('chốt đáp án');
+        if (!parts.length) parts.push('sửa nội dung');
+      }
+
+      if (isNew) d.questions.push(rec);
+      else d.questions[i] = rec;
+
+      const ok = await saveDeck(d, `Câu ${rec.number}: ${parts.join(', ')}`, 'edit');
+      if (ok) {
+        editing = null;
+        ed = null;
+        pracQuickEditing = false;
+        $('#prac-quick-edit').classList.add('hidden');
+        $('#prac-quick-edit').innerHTML = '';
+        toast('Đã cập nhật cho cả cộng đồng!', 'ok');
+      }
+    }
+
+    /* ==================== VIEW 2: RENDER PRACTICE ==================== */
+    const ansOf = q => (prog[cur.id] || {})[q.id];
+    const isBm = q => !!(bm[cur.id] || {})[q.id];
+
+    function badgeHTML(q) {
+      if (q.reviewStatus === 'verified') {
+        return `<span class="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">✔ Đã chốt${q.updatedBy ? ' • ' + esc(q.updatedBy) : ''}</span>`;
+      }
+      if (q.reviewStatus === 'edited') {
+        return `<span class="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300">✎ Đã sửa${q.updatedBy ? ' • ' + esc(q.updatedBy) : ''}</span>`;
+      }
+      return `<span class="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">Chưa duyệt</span>`;
+    }
+
+    function plist() {
+      const all = qsOf();
+      const k = cur.id + '|' + plV;
+      if (plK !== k) {
+        let a = all;
+        if (pf === 'unanswered') a = a.filter(q => !ansOf(q));
+        else if (pf === 'wrong') a = a.filter(q => { const r = ansOf(q); return r && r.s !== q.correctIndex; });
+        else if (pf === 'bm') a = a.filter(isBm);
+        if (shQ) a = shuffle(a);
+        pl = a.map(q => q.id);
+        plK = k;
+      }
+      const m = new Map(all.map(q => [q.id, q]));
+      return pl.map(id => m.get(id)).filter(Boolean);
+    }
+
+    function rPrac() {
+      if (!cur) return;
+      const qs = plist();
+      const box = $('#pq');
+      if (!qs.length) {
+        box.innerHTML = `<p class="text-slate-500 dark:text-slate-400 text-sm py-4 text-center">Không có câu hỏi nào khớp bộ lọc hiện tại.</p>`;
+        $('#pc').textContent = '0 / 0';
+        $('#pal').innerHTML = '';
+        return;
+      }
+      if (idx >= qs.length) idx = 0;
+      const q = qs[idx];
+      const p = ansOf(q);
+      const canEdit = cur.allowEdit !== false || cur.authorUid === uid;
+      const ord = shO
+        ? (optPerm[q.id] = optPerm[q.id] || shuffle(q.options.map((_, i) => i)))
+        : q.options.map((_, i) => i);
+
+      $('#pc').textContent = `${idx + 1} / ${qs.length}`;
+      box.innerHTML = `
+        <div class="text-xs font-medium text-slate-400 mb-1.5">${esc(cur.name)}</div>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-indigo-100 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300">Câu ${esc(q.number)}</span>
+            ${badgeHTML(q)}
+          </div>
+          <div class="flex items-center gap-1.5">
+            ${canEdit ? `
+              <button type="button" data-qedit="${q.id}" class="px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-700 dark:text-amber-300 text-xs font-semibold transition">
+                ✏️ Sửa nhanh câu này
+              </button>
+            ` : ''}
+            <button type="button" data-bm="1" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition">
+              ${isBm(q) ? '★ Đã đánh dấu' : '☆ Đánh dấu'}
+            </button>
+          </div>
+        </div>
+
+        <div class="text-base font-semibold text-slate-900 dark:text-white whitespace-pre-line leading-relaxed mb-3">${esc(q.question)}</div>
+        ${qimg(q)}
+
+        <div class="space-y-2.5 mt-3">
+          ${ord.map((origIdx, dispIdx) => {
+            let cls = 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:border-indigo-400 dark:hover:border-indigo-500';
+            if (p) {
+              if (origIdx === q.correctIndex) cls = 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 text-emerald-900 dark:text-emerald-100';
+              else if (origIdx === p.s) cls = 'bg-rose-50 dark:bg-rose-950/40 border-rose-500 text-rose-900 dark:text-rose-100';
+            }
+            return `
+              <button type="button" data-pick="${origIdx}" class="w-full text-left px-4 py-3 rounded-xl border-2 transition font-medium text-sm ${cls}">
+                <div><b class="mr-1.5">${L[dispIdx]}.</b> ${esc(q.options[origIdx])}</div>
+                ${oimg(q, origIdx)}
+              </button>
+            `;
+          }).join('')}
+        </div>
+
+        ${p && q.note ? `
+          <div class="mt-4 p-3.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900 text-sm text-indigo-900 dark:text-indigo-200">
+            <b>💡 Giải thích:</b> <span class="whitespace-pre-line">${esc(q.note)}</span>
+          </div>
+        ` : ''}
+      `;
+
+      $('#pal').innerHTML = qs.map((x, i) => {
+        const r = ansOf(x);
+        let cls = 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300';
+        if (r) cls = r.s === x.correctIndex ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white';
+        if (i === idx) cls += ' ring-2 ring-indigo-500 ring-offset-2 dark:ring-offset-slate-900';
+        return `<button type="button" data-i="${i}" class="w-9 h-9 rounded-lg text-xs font-bold transition ${cls}">${esc(x.number)}</button>`;
+      }).join('');
+    }
+
+    function answer(origIdx) {
+      const q = plist()[idx];
+      if (!q) return;
+      prog[cur.id] = prog[cur.id] || {};
+      prog[cur.id][q.id] = { s: origIdx };
+      saveProg();
+      rPrac();
+    }
+
+    /* ==================== VIEW 3: RENDER MOCK EXAM ==================== */
+    function tick() {
+      if (!ex || ex.done) { clearInterval(tm); return; }
+      const r = (ex.end - Date.now()) / 1000;
+      if (r <= 0) { exSubmit(); return; }
+      const t = $('#xt');
+      if (t) t.textContent = '⏱ ' + fmtTime(r);
+    }
+
+    function exSubmit() {
+      clearInterval(tm);
+      const n = ex.list.length;
+      const done = Object.keys(ex.ans).length;
+      let ok = 0;
+      ex.list.forEach(q => { if (ex.ans[q.id] === q.correctIndex) ok++; });
+      const used = Math.round((Date.now() - ex.t0) / 1000);
+      ex.res = { ok, n, wrong: done - ok, skip: n - done, used, score: (ok / n * 10).toFixed(2) };
+      ex.done = true;
+      hist[cur.id] = (hist[cur.id] || []).concat({
+        at: new Date().toISOString(),
+        score: ex.res.score,
+        ok,
+        n,
+        min: Math.max(1, Math.round(used / 60))
+      }).slice(-20);
+      saveProg();
+      rExam();
+    }
+
+    function rExam() {
+      const b = $('#xb');
+      if (!cur) { b.innerHTML = ''; return; }
+
+      if (!ex) {
+        const n = qsOf().length;
+        const myHist = (hist[cur.id] || []).slice().reverse();
+        b.innerHTML = `
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+            <h2 class="font-bold text-base">⏱️ Thiết lập bài thi thử — ${esc(cur.name)}</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-md">
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Số câu (tối đa ${n})</label>
+                <input id="xn" type="number" min="1" max="${n}" value="${Math.min(40, n)}"
+                  class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Thời gian (phút)</label>
+                <input id="xm" type="number" min="1" value="60"
+                  class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-4">
+              <label class="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300 cursor-pointer">
+                <input type="checkbox" id="xq" checked class="w-4 h-4 rounded text-indigo-600">
+                <span>Trộn thứ tự câu</span>
+              </label>
+              <label class="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300 cursor-pointer">
+                <input type="checkbox" id="xo" checked class="w-4 h-4 rounded text-indigo-600">
+                <span>Trộn thứ tự đáp án</span>
+              </label>
+            </div>
+            <button type="button" data-x="start" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition shadow-sm">
+              ▶ Bắt đầu thi
+            </button>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+            <h3 class="font-bold text-sm mb-3">📊 Lịch sử thi riêng của bạn</h3>
+            ${myHist.length ? `
+              <div class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+                ${myHist.map(h => `
+                  <div class="py-2 flex items-center justify-between">
+                    <span class="text-slate-500 dark:text-slate-400 text-xs">${esc(ago(h.at))}</span>
+                    <span><b class="text-indigo-600 dark:text-indigo-400">${esc(h.score)}/10</b> <span class="text-xs text-slate-500">(${h.ok}/${h.n} đúng, ${h.min} phút)</span></span>
+                  </div>
+                `).join('')}
+              </div>
+            ` : '<p class="text-xs text-slate-400">Chưa có bài thi nào cho bộ đề này.</p>'}
+          </div>
+        `;
+        return;
+      }
+
+      if (ex.done) {
+        const r = ex.res;
+        const wrongs = ex.list.filter(q => ex.ans[q.id] !== q.correctIndex);
+        b.innerHTML = `
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 text-center shadow-sm">
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Kết quả bài thi thử</div>
+            <div class="text-5xl font-extrabold text-indigo-600 dark:text-indigo-400 my-2">${r.score} <span class="text-xl text-slate-400">/ 10</span></div>
+            <div class="text-sm text-slate-600 dark:text-slate-300 mb-4">
+              Đúng <b class="text-emerald-600">${r.ok}</b> • Sai <b class="text-rose-600">${r.wrong}</b> • Bỏ trống <b>${r.skip}</b> • Thời gian <b>${fmtTime(r.used)}</b>
+            </div>
+            <button type="button" data-x="again" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition">
+              🔄 Thi đề mới
+            </button>
+          </div>
+          ${wrongs.length ? `<h3 class="font-bold text-sm px-1">Xem lại các câu sai / bỏ trống (${wrongs.length} câu)</h3>` : ''}
+          ${wrongs.map(q => {
+            const a = ex.ans[q.id];
+            return `
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-2">
+                <div class="font-bold text-sm text-indigo-600 dark:text-indigo-400">Câu ${esc(q.number)}</div>
+                <div class="text-sm font-medium whitespace-pre-line">${esc(q.question)}</div>
+                ${qimg(q)}
+                <div class="text-xs text-rose-600 dark:text-rose-400">
+                  <b>Bạn chọn:</b> ${a === undefined ? '(Bỏ trống)' : esc(q.options[a])}
+                </div>
+                <div class="text-xs text-emerald-600 dark:text-emerald-400">
+                  <b>Đáp án đúng:</b> ${esc(q.options[q.correctIndex])}
+                  ${oimg(q, q.correctIndex)}
+                </div>
+                ${q.note ? `<div class="text-xs bg-indigo-50 dark:bg-indigo-950/40 p-2.5 rounded-xl text-indigo-800 dark:text-indigo-200">💡 ${esc(q.note)}</div>` : ''}
+              </div>
+            `;
+          }).join('')}
+        `;
+        return;
+      }
+
+      const q = ex.list[ex.i];
+      const a = ex.ans[q.id];
+      b.innerHTML = `
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-2">
+          <b id="xt" class="text-indigo-600 dark:text-indigo-400 font-mono text-base"></b>
+          <span class="text-xs font-medium text-slate-500">Đã làm ${Object.keys(ex.ans).length}/${ex.list.length}</span>
+          <div class="flex gap-2">
+            <button type="button" data-x="quit" class="px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold">Thoát</button>
+            <button type="button" data-x="submit" class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Nộp bài</button>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+          <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-indigo-100 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300">Câu ${ex.i + 1} / ${ex.list.length}</span>
+          <p class="text-base font-semibold whitespace-pre-line my-3">${esc(q.question)}</p>
+          ${qimg(q)}
+          <div class="space-y-2.5 mt-3">
+            ${ex.perm[q.id].map((origIdx, dispIdx) => `
+              <button type="button" data-xp="${origIdx}" class="w-full text-left px-4 py-3 rounded-xl border-2 transition font-medium text-sm ${a === origIdx ? 'bg-indigo-50 dark:bg-indigo-950/50 border-indigo-500' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:border-indigo-400'}">
+                <div><b class="mr-1.5">${L[dispIdx]}.</b> ${esc(q.options[origIdx])}</div>
+                ${oimg(q, origIdx)}
+              </button>
+            `).join('')}
+          </div>
+          <div class="flex justify-between mt-5 pt-4 border-t border-slate-100 dark:border-slate-800">
+            <button type="button" data-x="prev" class="px-4 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 text-sm font-semibold">← Trước</button>
+            <button type="button" data-x="next" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold">Tiếp →</button>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+          <div class="flex flex-wrap gap-1.5">
+            ${ex.list.map((x, i) => `
+              <button type="button" data-xi="${i}" class="w-9 h-9 rounded-lg text-xs font-bold transition ${ex.ans[x.id] !== undefined ? 'bg-emerald-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'} ${i === ex.i ? 'ring-2 ring-indigo-500 ring-offset-2 dark:ring-offset-slate-900' : ''}">
+                ${i + 1}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+      tick();
+    }
+
+    /* ==================== VIEW 4: RENDER EDIT DECK ==================== */
+    function rEdit() {
+      if (!cur) { $('#elist').innerHTML = ''; return; }
+      const qs = qsOf();
+      const s = statsOf(qs);
+      const can = cur.allowEdit !== false || cur.authorUid === uid;
+
+      $('#estat').innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-bold text-base">${esc(cur.name)}</h2>
+            <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Chốt <b class="text-emerald-600">${s.v}</b> • Đã sửa <b class="text-amber-600">${s.e}</b> • Chưa duyệt <b>${s.p}</b>
+              ${can ? '' : ' — Tác giả chỉ cho phép làm bài'}
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            ${can ? `<button type="button" data-addq="1" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition shadow-sm">+ Thêm câu hỏi mới</button>` : ''}
+            ${cur.authorUid === uid ? `<button type="button" data-del="${esc(cur.id)}" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition">🗑️ Xóa bộ đề</button>` : ''}
+          </div>
+        </div>
+        <div class="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden flex mt-3">
+          <div style="width:${(s.v / (s.t || 1) * 100).toFixed(1)}%" class="bg-emerald-500 h-full"></div>
+          <div style="width:${(s.e / (s.t || 1) * 100).toFixed(1)}%" class="bg-amber-400 h-full"></div>
+        </div>
+      `;
+
+      const term = editSearch.trim().toLowerCase();
+      let html = '';
+      if (editing === qs.length && ed) {
+        html += buildEditorHTML();
+      }
+
+      const items = qs.map((q, i) => ({ q, i })).filter(({ q }) => {
+        if (!term) return true;
+        return String(q.number).includes(term) || (q.question || '').toLowerCase().includes(term) || (q.options || []).some(o => o.toLowerCase().includes(term));
+      });
+
+      if (!items.length && editing !== qs.length) {
+        html += `<div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 text-center text-sm text-slate-400">
+          ${qs.length ? 'Không tìm thấy câu hỏi nào khớp từ khóa.' : 'Bộ đề chưa có câu hỏi nào. Bấm "+ Thêm câu hỏi mới" để bắt đầu!'}
+        </div>`;
+      } else {
+        html += items.map(({ q, i }) => {
+          if (editing === i && ed) return buildEditorHTML();
+          const st = q.reviewStatus === 'verified' ? '🟢 Đã chốt' : q.reviewStatus === 'edited' ? '🟡 Đã sửa' : '⚪ Chưa duyệt';
+          return `
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <div class="text-xs font-bold text-slate-700 dark:text-slate-200">
+                  Câu ${esc(q.number)} • ${st}${q.updatedBy ? ' • ' + esc(q.updatedBy) : ''}
+                </div>
+                ${can ? `
+                  <div class="flex gap-1.5">
+                    <button type="button" data-edit="${i}" class="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 text-indigo-600 dark:text-indigo-300 text-xs font-semibold transition">✏️ Sửa</button>
+                    <button type="button" data-dq="${i}" class="px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 text-rose-600 dark:text-rose-400 text-xs font-semibold transition">Xóa</button>
+                  </div>
+                ` : ''}
+              </div>
+              <div class="text-sm font-medium whitespace-pre-line text-slate-800 dark:text-slate-100">${esc(q.question)}</div>
+              ${qimg(q)}
+              <div class="text-xs text-slate-500 dark:text-slate-400 mt-2">
+                Đáp án đúng: <b class="text-emerald-600 dark:text-emerald-400">${L[q.correctIndex]}.</b> ${esc(q.options[q.correctIndex] || '')}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      $('#elist').innerHTML = html;
+      if (editing !== null && ed && $('#es')) {
+        $('#es').value = ed.reviewStatus === 'pending' ? 'edited' : ed.reviewStatus;
+      }
+    }
+
+    /* ==================== EVENT LISTENERS ==================== */
+    $('#home-search').addEventListener('input', e => { homeSearch = e.target.value; rHome(); });
+    $('#edit-search').addEventListener('input', e => { editSearch = e.target.value; rEdit(); });
+    $('#pf').addEventListener('change', e => { pf = e.target.value; plV++; idx = 0; rPrac(); });
+    $('#shq').addEventListener('change', e => { shQ = e.target.checked; plV++; idx = 0; rPrac(); });
+    $('#sho').addEventListener('change', e => { shO = e.target.checked; optPerm = {}; rPrac(); });
+
+    document.addEventListener('click', async e => {
+      // Zoom image lightbox (prevent triggering option click)
+      const zoomImg = e.target.closest('img.img-zoomable');
+      if (zoomImg && zoomImg.src) {
+        e.stopPropagation();
+        openLightbox(zoomImg.src);
+        return;
+      }
+
+      const b = e.target.closest('[data-v],[data-a],[data-open],[data-edit],[data-qedit],[data-i],[data-pick],[data-save],[data-cancel],[data-del],[data-x],[data-xi],[data-xp],[data-pp],[data-pn],[data-bm],[data-addq],[data-ei],[data-eo],[data-eri],[data-ero],[data-ao],[data-ro],[data-dq],[data-pi]');
+      if (!b) return;
+      const D = b.dataset;
+
+      // Navigation
+      if (D.v) return go(D.v);
+      if (D.open) return openDeck(D.open, D.to || 'prac');
+
+      // Practice navigation & actions
+      if (D.pp !== undefined || D.pn !== undefined) {
+        const n = plist().length;
+        if (n) {
+          idx = (idx + (D.pn !== undefined ? 1 : n - 1)) % n;
+          pracQuickEditing = false;
+          editing = null;
+          ed = null;
+          $('#prac-quick-edit').classList.add('hidden');
+          rPrac();
+        }
+        return;
+      }
+      if (D.i !== undefined) {
+        idx = +D.i;
+        pracQuickEditing = false;
+        editing = null;
+        ed = null;
+        $('#prac-quick-edit').classList.add('hidden');
+        rPrac();
+        return;
+      }
+      if (D.pick !== undefined) return answer(+D.pick);
+      if (D.bm !== undefined) {
+        const q = plist()[idx];
+        if (q) {
+          bm[cur.id] = bm[cur.id] || {};
+          if (bm[cur.id][q.id]) delete bm[cur.id][q.id];
+          else bm[cur.id][q.id] = 1;
+          saveProg();
+          rPrac();
+        }
+        return;
+      }
+
+      // Quick Edit inside Practice
+      if (D.qedit !== undefined) {
+        const qId = +D.qedit;
+        const all = qsOf();
+        const realIdx = all.findIndex(x => x.id === qId);
+        if (realIdx === -1) return;
+        pracQuickEditing = true;
+        initEditorDraft(realIdx);
+        $('#prac-quick-edit').classList.remove('hidden');
+        renderActiveEditor();
+        $('#prac-quick-edit').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        return;
+      }
+
+      // Edit Deck actions
+      if (D.edit !== undefined) {
+        initEditorDraft(+D.edit);
+        rEdit();
+        return;
+      }
+      if (D.addq !== undefined) {
+        initEditorDraft(qsOf().length);
+        rEdit();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      if (D.cancel !== undefined) {
+        editing = null;
+        ed = null;
+        pracQuickEditing = false;
+        $('#prac-quick-edit').classList.add('hidden');
+        $('#prac-quick-edit').innerHTML = '';
+        if (view === 'edit') rEdit();
+        return;
+      }
+      if (D.save !== undefined) return saveEdit(+D.save);
+
+      // Image & Options inside Editor
+      if (D.ei !== undefined) { if (!ed) return; syncEd(); imgTarget = 'q'; imgFileInput.click(); return; }
+      if (D.eo !== undefined) { if (!ed) return; syncEd(); imgTarget = +D.eo; imgFileInput.click(); return; }
+      if (D.pi !== undefined) { if (!ed) return; syncEd(); await pasteImageFromClipboard(D.pi === 'q' ? 'q' : +D.pi); return; }
+      if (D.eri !== undefined) { if (!ed) return; syncEd(); ed.image = null; renderActiveEditor(); return; }
+      if (D.ero !== undefined) { if (!ed) return; syncEd(); ed.optImgs[+D.ero] = null; renderActiveEditor(); return; }
+      if (D.ao !== undefined) {
+        if (!ed || !Array.isArray(ed.options)) return;
+        syncEd();
+        if (ed.options.length < 8) {
+          ed.options.push('');
+          ed.optImgs.push(null);
+          renderActiveEditor();
+        }
+        return;
+      }
+      if (D.ro !== undefined) {
+        if (!ed || !Array.isArray(ed.options)) return;
+        syncEd();
+        if (ed.options.length <= 2) { toast('Cần ít nhất 2 đáp án.', 'warn'); return; }
+        const k = +D.ro;
+        ed.options.splice(k, 1);
+        ed.optImgs.splice(k, 1);
+        if (ed.correctIndex === k) ed.correctIndex = 0;
+        else if (ed.correctIndex > k) ed.correctIndex--;
+        renderActiveEditor();
+        return;
+      }
+
+      // Delete Question (2-click confirm)
+      if (D.dq !== undefined) {
+        if (confirmDelQ === D.dq) {
+          confirmDelQ = null;
+          const d = { ...cur, questions: getQs(cur) };
+          const removed = d.questions.splice(+D.dq, 1)[0];
+          d.questions.forEach((x, k) => x.number = k + 1);
+          editing = null;
+          ed = null;
+          await saveDeck(d, 'xóa Câu ' + removed.number, 'edit');
+          toast('Đã xóa câu hỏi.', 'ok');
+        } else {
+          confirmDelQ = D.dq;
+          b.textContent = 'Bấm lại để xóa';
+          setTimeout(() => { if (confirmDelQ === D.dq) { confirmDelQ = null; if (view === 'edit') rEdit(); } }, 3500);
+        }
+        return;
+      }
+
+      // Delete Deck (2-click confirm)
+      if (D.del !== undefined) {
+        if (confirmDelDeck === D.del) {
+          confirmDelDeck = null;
+          const delName = cur?.name || '(đã xóa)';
+          const removeLocal = () => {
+            decks = decks.filter(x => x.id !== D.del);
+            saveLocalDecks();
+            if (cur && cur.id === D.del) cur = null;
+          };
+          if (useLocal || !db || !user) {
+            removeLocal();
+            await logActivity({ id: D.del, name: delName }, 'đã xóa bộ đề', 'edit');
+            toast('Đã xóa bộ đề.', 'ok');
+            go('home');
+            return;
+          }
+          try {
+            await deleteDoc(docDeck(D.del));
+            await logActivity({ id: D.del, name: delName }, 'đã xóa bộ đề', 'edit');
+            if (cur && cur.id === D.del) cur = null;
+            toast('Đã xóa bộ đề.', 'ok');
+            go('home');
+          } catch (err) {
+            if (err?.code === 'permission-denied') {
+              enableLocalMode();
+              removeLocal();
+              await logActivity({ id: D.del, name: delName }, 'đã xóa bộ đề', 'edit');
+              toast('Đã xóa bộ đề.', 'ok');
+              go('home');
+            } else {
+              toast('Lỗi xóa bộ đề: ' + err.message, 'err');
+            }
+          }
+        } else {
+          confirmDelDeck = D.del;
+          b.textContent = 'Bấm lần nữa để xóa';
+          setTimeout(() => { if (confirmDelDeck === D.del) { confirmDelDeck = null; if (view === 'edit') rEdit(); } }, 3500);
+        }
+        return;
+      }
+
+      // Mock Exam actions
+      if (D.xp !== undefined) { if (!ex || !ex.list) return; ex.ans[ex.list[ex.i].id] = +D.xp; rExam(); return; }
+      if (D.xi !== undefined) { if (!ex || !ex.list) return; ex.i = +D.xi; rExam(); return; }
+      if (D.x === 'start') {
+        const all = qsOf();
+        if (!all.length) { toast('Bộ đề đang trống.', 'warn'); return; }
+        const n = Math.max(1, Math.min(+$('#xn').value || 1, all.length));
+        const m = Math.max(1, +$('#xm').value || 60);
+        let l = $('#xq').checked ? shuffle(all) : [...all];
+        l = l.slice(0, n);
+        const so = $('#xo').checked;
+        ex = { list: l, i: 0, ans: {}, perm: {}, t0: Date.now(), end: Date.now() + m * 60000, done: false };
+        l.forEach(q => ex.perm[q.id] = so ? shuffle(q.options.map((_, i) => i)) : q.options.map((_, i) => i));
+        clearInterval(tm);
+        tm = setInterval(tick, 1000);
+        rExam();
+        return;
+      }
+      if (D.x === 'prev') { if (!ex || !ex.list?.length) return; ex.i = (ex.i - 1 + ex.list.length) % ex.list.length; rExam(); return; }
+      if (D.x === 'next') { if (!ex || !ex.list?.length) return; ex.i = (ex.i + 1) % ex.list.length; rExam(); return; }
+      if (D.x === 'submit') { if (!ex || !ex.list?.length) return; return exSubmit(); }
+      if (D.x === 'again') { ex = null; rExam(); return; }
+      if (D.x === 'quit') { clearInterval(tm); ex = null; rExam(); return; }
+
+      // Publish uploaded file
+      if (D.a === 'publish') {
+        if (isPublishing) return;
+        const name = $('#dn').value.trim();
+        const questions = pending;
+        const imgIds = [...pendingImgIds];
+        if (!name || !Array.isArray(questions) || !questions.length) {
+          toast('Vui lòng nhập tên bộ đề và chọn file hợp lệ!', 'warn');
+          return;
+        }
+        isPublishing = true;
+        const origLabel = b.textContent;
+        b.disabled = true;
+        b.textContent = '⏳ Đang đăng bộ đề...';
+        try {
+          // Lưu toàn bộ ảnh trích xuất từ .docx (nếu có)
+          if (imgIds.length) {
+            saveLocalImgs();
+            if (!useLocal && db && user) {
+              for (const imgId of imgIds) {
+                if (!imgCache[imgId]) continue;
+                try {
+                  await setDoc(docImg(imgId), { d: imgCache[imgId], at: new Date().toISOString() });
+                } catch (err) {
+                  if (err?.code === 'permission-denied') { enableLocalMode(); break; }
+                }
+              }
+            }
+          }
+          const d = {
+            id: 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+            name,
+            subject: $('#ds').value.trim() || 'Chưa phân loại',
+            questions,
+            allowEdit: $('#collab').checked
+          };
+          if (await saveDeck(d, `tải lên bộ đề mới (${questions.length} câu)`, 'publish')) {
+            pending = null;
+            pendingImgIds = [];
+            lastParseReport = null;
+            $('#prev').classList.add('hidden');
+            $('#file').value = '';
+            toast('Đã đăng bộ đề lên Cộng đồng!', 'ok');
+            go('home');
+          }
+        } finally {
+          isPublishing = false;
+          b.disabled = false;
+          b.textContent = origLabel;
+        }
+        return;
+      }
+
+      // Create manual deck
+      if (D.a === 'create-manual') {
+        const name = $('#m-dn').value.trim();
+        if (!name) { toast('Vui lòng nhập tên bộ đề!', 'warn'); return; }
+        const d = {
+          id: 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+          name,
+          subject: $('#m-ds').value.trim() || 'Chưa phân loại',
+          questions: [],
+          allowEdit: $('#m-collab').checked
+        };
+        if (await saveDeck(d, 'tạo bộ đề thủ công mới', 'publish')) {
+          $('#m-dn').value = '';
+          $('#m-ds').value = '';
+          toast('Đã tạo bộ đề! Hãy thêm câu hỏi đầu tiên.', 'ok');
+          cur = { ...d, questionsJson: '[]', author: who(), authorUid: uid };
+          initEditorDraft(0);
+          go('edit');
+        }
+        return;
+      }
+
+      // Seed sample deck
+      if (D.a === 'seed-sample') {
+        const sampleQs = [
+          {
+            id: 1, number: 1,
+            question: 'Thủ đô của Việt Nam là thành phố nào?',
+            options: ['TP. Hồ Chí Minh', 'Hà Nội', 'Đà Nẵng', 'Huế'],
+            optImgs: [null, null, null, null],
+            image: null,
+            correctIndex: 1,
+            note: 'Hà Nội là thủ đô của nước Cộng hòa Xã hội Chủ nghĩa Việt Nam.',
+            reviewStatus: 'verified',
+            updatedBy: who(),
+            updatedAt: new Date().toISOString()
+          },
+          {
+            id: 2, number: 2,
+            question: 'Trong lập trình Web, ngôn ngữ nào dùng để tạo kiểu dáng (màu sắc, bố cục) cho trang web?',
+            options: ['HTML', 'CSS', 'SQL', 'Python'],
+            optImgs: [null, null, null, null],
+            image: null,
+            correctIndex: 1,
+            note: 'CSS (Cascading Style Sheets) dùng để định dạng giao diện và bố cục.',
+            reviewStatus: 'edited',
+            updatedBy: who(),
+            updatedAt: new Date().toISOString()
+          }
+        ];
+        const d = {
+          id: 'd' + Date.now().toString(36) + 'smp',
+          name: 'Bộ đề mẫu: Kiến thức chung & Tin học',
+          subject: 'Mẫu trải nghiệm',
+          questions: sampleQs,
+          allowEdit: true
+        };
+        if (await saveDeck(d, 'tạo bộ đề mẫu (2 câu)', 'publish')) {
+          toast('Đã tạo bộ đề mẫu thành công!', 'ok');
+        }
+      }
+    });
+
+    /* ==================== FIREBASE INITIALIZATION (STRICT RULES 1, 2, 3) ==================== */
+    async function initApp() {
+      loadLocalData();
+      render();
+      const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+      if (!firebaseConfig) {
+        enableLocalMode();
+        return;
+      }
+
+      try {
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+
+        // RULE 3: Authenticate FIRST and ensure token is ready before Firestore queries
+        const initialToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+        if (initialToken) {
+          try {
+            await signInWithCustomToken(auth, initialToken);
+          } catch (tokenErr) {
+            await signInAnonymously(auth);
+          }
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        user = await new Promise(resolve => {
+          const unsub = onAuthStateChanged(auth, u => {
+            if (u) { unsub(); resolve(u); }
+          });
+        });
+        await user.getIdToken();
+        uid = user.uid;
+
+        // Load user's saved display name
+        try {
+          const profSnap = await getDoc(docProfile());
+          if (profSnap.exists() && profSnap.data()?.name) {
+            myName = profSnap.data().name;
+            $('#nm').value = myName;
+          }
+        } catch (e) { /* ignore */ }
+
+        // Load user's private progress
+        try {
+          const progSnap = await getDocs(colProg());
+          progSnap.docs.forEach(d => {
+            const x = d.data();
+            prog[d.id] = x.answers || {};
+            bm[d.id] = x.bm || {};
+            hist[d.id] = x.hist || [];
+          });
+        } catch (e) { /* fallback to local progress already loaded */ }
+
+        // Realtime listener: Decks (RULE 2: simple collection query, sort in JS)
+        unsubDecks = onSnapshot(
+          colDecks(),
+          snap => {
+            setBanner('');
+            decks = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            render();
+          },
+          err => {
+            if (err?.code === 'permission-denied') {
+              enableLocalMode();
+            } else {
+              setBanner('Lỗi tải danh sách bộ đề: ' + (err.message || err.code));
+            }
+          }
+        );
+
+        // Realtime listener: Activity Feed (RULE 2: no orderBy/limit in query, sort in JS)
+        unsubActs = onSnapshot(
+          colActs(),
+          snap => {
+            acts = snap.docs.map(d => d.data());
+            if (view === 'home') rHome();
+          },
+          err => {
+            if (err?.code === 'permission-denied') {
+              enableLocalMode();
+            }
+          }
+        );
+      } catch (err) {
+        enableLocalMode();
+      }
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
